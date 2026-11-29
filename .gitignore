@@ -43,3 +43,8 @@ uploads/
 .sonar/
 .scannerwork/
 /sonar-reporte.md
+
+# Sprint 9: variables reales y certificados locales (nunca al repositorio)
+.env
+certs/
+*.p12

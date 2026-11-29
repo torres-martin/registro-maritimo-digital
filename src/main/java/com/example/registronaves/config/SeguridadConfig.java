@@ -2,6 +2,7 @@ package com.example.registronaves.config;
 
 import com.example.registronaves.Model.Rol;
 import jakarta.servlet.http.HttpServletResponse;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.http.HttpMethod;
@@ -34,12 +35,17 @@ public class SeguridadConfig {
     }
 
     @Bean
-    public SecurityFilterChain filtros(HttpSecurity http) throws Exception {
+    public SecurityFilterChain filtros(HttpSecurity http,
+            @Value("${app.cookies.secure:false}") boolean cookiesSeguras) throws Exception {
+        // DEF-07 (Sprint 7): CSRF activo. El token viaja en la cookie XSRF-TOKEN y el
+        // frontend lo devuelve en la cabecera X-XSRF-TOKEN (ver static/csrf.js).
+        // La cookie no es HttpOnly a propósito: csrf.js tiene que leerla.
+        // Sprint 9: en producción (app.cookies.secure=true) la cookie solo viaja por HTTPS.
+        CookieCsrfTokenRepository tokens = CookieCsrfTokenRepository.withHttpOnlyFalse();
+        tokens.setCookieCustomizer(c -> c.secure(cookiesSeguras).sameSite("Lax"));
         http
-            // DEF-07 (Sprint 7): CSRF activo. El token viaja en la cookie XSRF-TOKEN y el
-            // frontend lo devuelve en la cabecera X-XSRF-TOKEN (ver static/csrf.js).
             .csrf(csrf -> csrf
-                .csrfTokenRepository(CookieCsrfTokenRepository.withHttpOnlyFalse())
+                .csrfTokenRepository(tokens)
                 .csrfTokenRequestHandler(new SpaCsrfTokenRequestHandler()))
             .authorizeHttpRequests(a -> a
                 // Públicas
