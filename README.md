@@ -94,6 +94,45 @@ Reglas para el equipo:
 3. Avisar en el equipo el número de versión antes de crearla, para que dos personas no hagan el mismo `V3`.
 4. Los scripts usan sintaxis de MariaDB (la de XAMPP). El CI también usa MariaDB 10.4.
 
+## Ambientes y HTTPS (Sprint 9)
+
+La configuración está separada por perfiles de Spring:
+
+| Archivo | Perfil | Uso |
+|---|---|---|
+| `application.properties` | todos | Configuración común. No tiene datos de conexión. Si no se indica perfil, usa `dev`. |
+| `application-dev.properties` | `dev` (por defecto) | Desarrollo local por HTTP, con la base de XAMPP o MariaDB local. |
+| `application-prod.properties` | `prod` | Producción por HTTPS. Base, usuario, contraseña, URL pública y certificado salen de variables de entorno. No tiene contraseñas. |
+
+Para desarrollar no cambia nada: `./mvnw spring-boot:run` sigue funcionando igual, en http://localhost:8080.
+
+### Variables del perfil prod
+
+Están en `.env.example`. Se copia como `.env` (que no se sube a GitHub) y se ponen los valores reales: `DB_URL`, `DB_USER`, `DB_PASSWORD`, `APP_BASE_URL`, `SSL_KEYSTORE`, `SSL_KEYSTORE_PASSWORD`, `HTTPS_PORT` y `HTTP_PORT`. Si falta una, la aplicación no arranca.
+
+### Probar HTTPS en la máquina local
+
+1. Instalar mkcert, que crea un certificado de confianza local: `brew install mkcert` (macOS).
+2. Crear un usuario de base de datos para la aplicación, distinto de root:
+   ```sql
+   CREATE USER 'registro_app'@'localhost' IDENTIFIED BY 'cambiar-esta-clave';
+   GRANT ALL PRIVILEGES ON amp_registro_db.* TO 'registro_app'@'localhost';
+   ```
+3. `cp .env.example .env` y revisar los valores.
+4. `./scripts/https-local.sh`: crea `certs/localhost.p12` la primera vez y arranca con el perfil `prod`.
+5. Abrir https://localhost:8443/login.html: el navegador muestra el candado.
+6. Comprobar la redirección: `curl -I http://localhost:8080/login.html` responde `301` con `Location: https://localhost:8443/login.html`.
+
+### Qué hace el perfil prod
+
+* Atiende HTTPS en el puerto 8443 con el certificado de `SSL_KEYSTORE`.
+* El puerto 8080 (HTTP) solo responde `301` hacia la misma dirección con `https://` (`RedireccionHttpsFilter`).
+* Las cookies de sesión (`JSESSIONID`) y del token CSRF (`XSRF-TOKEN`) llevan las marcas `Secure` y `SameSite=Lax`. `JSESSIONID` además es `HttpOnly`; `XSRF-TOKEN` no, porque `csrf.js` tiene que leerla.
+* Spring Security envía la cabecera `Strict-Transport-Security` en las respuestas HTTPS.
+* Las páginas de error no muestran detalles internos.
+
+Pruebas automáticas: `Sprint9RedireccionHttpsTest`, `Sprint9ConfiguracionTest` y `Sprint9CookiesTest` (7 pruebas, corren en el CI).
+
 ## Usuarios de prueba
 
 Se crean automáticamente la primera vez que se inicia la aplicación. La contraseña de los tres es 1234567.
