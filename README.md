@@ -133,6 +133,41 @@ Están en `.env.example`. Se copia como `.env` (que no se sube a GitHub) y se po
 
 Pruebas automáticas: `Sprint9RedireccionHttpsTest`, `Sprint9ConfiguracionTest` y `Sprint9CookiesTest` (7 pruebas, corren en el CI).
 
+## Despliegue de pruebas con Docker (Sprint 9)
+
+La aplicación y MariaDB 10.4 se levantan con un solo comando, sin instalar Java, Maven ni XAMPP. Solo hace falta Docker.
+
+```bash
+docker compose up -d --build     # levanta todo en http://localhost:8080/login.html
+docker compose down              # lo detiene (los datos quedan guardados)
+docker compose down -v           # lo detiene y borra los datos
+```
+
+* `Dockerfile` compila la aplicación con Maven y la ejecuta con Java 17 como usuario sin privilegios.
+* `docker-compose.yml` crea la base `amp_registro_db` con el usuario `registro_app` (no root), espera a que MariaDB esté lista y arranca la aplicación con el perfil `dev`. Flyway crea las tablas.
+* Los datos quedan en dos volúmenes: `datos-db` (la base) y `archivos-uploads` (los PDF).
+* Es un ambiente de **pruebas**: usa HTTP y contraseñas de prueba. Se cambian con las variables `PRUEBAS_DB_PASSWORD`, `PRUEBAS_DB_ROOT_PASSWORD`, `PRUEBAS_PUERTO` y `PRUEBAS_BASE_URL`.
+
+## Copias de respaldo (Sprint 9)
+
+Con el despliegue de pruebas levantado:
+
+```bash
+./scripts/respaldo.sh                          # respalda en respaldos/AAAAMMDD-HHMMSS
+./scripts/restaurar.sh respaldos/AAAAMMDD-HHMMSS
+./scripts/prueba-restauracion.sh               # prueba completa de respaldo y restauración
+```
+
+* `respaldo.sh` guarda la base con `mysqldump --single-transaction` (`amp_registro_db.sql.gz`), la carpeta uploads (`uploads.tar.gz`) y `SHA256SUMS` para detectar un respaldo dañado.
+* `restaurar.sh` comprueba los SHA-256, detiene la aplicación, recrea la base, carga el volcado, reemplaza uploads y vuelve a arrancar.
+* `prueba-restauracion.sh` crea una solicitud real por la API, respalda, **borra la base y los PDF**, restaura y comprueba que las filas de cada tabla coinciden, que la solicitud vuelve a verse y que su PDF es idéntico byte a byte. Solo para el despliegue de pruebas.
+* El CI corre el despliegue y la prueba de restauración en el trabajo `despliegue-y-respaldo`.
+* En Windows se ejecutan desde Git Bash. Los respaldos quedan en `respaldos/`, que no se sube a GitHub.
+
+## Manual de usuario
+
+Guía corta por rol (armador, funcionario, aseguradora y público), con capturas: [docs/manual/Manual-Usuario-RegistroNaves.md](docs/manual/Manual-Usuario-RegistroNaves.md).
+
 ## Usuarios de prueba
 
 Se crean automáticamente la primera vez que se inicia la aplicación. La contraseña de los tres es 1234567.
@@ -262,12 +297,13 @@ registronaves/
             java/        controladores, servicios, modelos y seguridad
             resources/   pantallas HTML, estilos, scripts y application.properties
                 db/migration/  migraciones de Flyway (V1, V2...)
-        test/            pruebas: sprint7/ y sprint8/ (backend) y Sprint1 a Sprint4SeleniumTest
-    scripts/             analisis-estatico.sh (SonarQube en Docker)
+        test/            pruebas: sprint7/, sprint8/ y sprint9/ (backend) y Sprint1 a Sprint4SeleniumTest
+    scripts/             analisis-estatico.sh, https-local.sh, respaldo.sh, restaurar.sh y prueba-restauracion.sh
     katalon/             proyecto de Katalon con las suites Sprint2, Sprint3, Sprint4 y Sprint6
     docs/                documentos, facturas y presentaciones de cada sprint (ver docs/README.md)
     docs-sprint1/        documentación y wireframes del Sprint 1
     pom.xml              dependencias y configuración de Maven
+    Dockerfile, docker-compose.yml   despliegue de pruebas (aplicación + MariaDB 10.4)
 ```
 
 ## Trabajo en equipo
