@@ -51,3 +51,6 @@ certs/
 
 # Sprint 9: copias de respaldo locales (scripts/respaldo.sh)
 respaldos/
+
+# Caché de Gradle que genera Katalon Studio al abrir el proyecto (cada máquina la regenera)
+katalon/.gradle/
