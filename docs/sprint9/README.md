@@ -23,7 +23,9 @@ Los puntos del backlog son una **propuesta** que debe confirmar el Product Owner
 | P2 | Prueba de usabilidad con usuarios reales | 2 | — | Sin usuarios todavía: pasa al Sprint 10 |
 | | **Facturado** | **12 de 15** | **1.200,00** | |
 
-Los P1 están en la rama `s9-p1` (parte de `s9-p0`). Se verificaron en local con Docker y MariaDB 10.4: 30 de 30 pruebas backend (Sprints 7, 8 y 9), el despliegue con un comando y la prueba de restauración. El CI de `s9-p1`, incluido el trabajo nuevo `despliegue-y-respaldo`, corre cuando se abra su pull request.
+Los P1 están en la rama `s9-p1` (parte de `s9-p0`), en el **PR #9 a `main`**. Su CI está en verde (ejecución 46675040405): pruebas backend de los Sprints 7, 8 y 9 (30/30), regresión Selenium de los Sprints 1 a 4 (33/33), SonarQube y el trabajo nuevo `despliegue-y-respaldo` (docker compose más la prueba de restauración).
+
+La primera ejecución del PR #9 falló por una prueba intermitente, `Sprint4SeleniumTest.cp24`: el clic en «Aprobar» no abría la confirmación porque el visor de PDF incrustado de Chrome a veces se queda con los eventos del ratón. Se estabilizó en el commit `e6e352a`; en local pasó 33/33 dos veces seguidas antes de subirlo.
 
 ### Despliegue de pruebas
 
@@ -62,10 +64,10 @@ SonarQube marcó en `AuthController` el cálculo de los minutos de bloqueo con `
 | `sprint7`, `sprint7-cierre` | Sprint 7 | #6 y #5 → `main` |
 | `s8-cambios` | Sprint 8 | #7 → `sprint7-cierre` (CI verde) |
 | `s9-p0` | P0 del Sprint 9: HTTPS y ambientes | #8 → `s8-cambios` (CI verde) |
-| `s9-p1` | P1 del Sprint 9 | sin PR |
+| `s9-p1` | P1 del Sprint 9 (incluye los Sprints 7 y 8) | #9 → `main` (CI verde) |
 | `Yoma` | Ajustes de estilos de octubre (PR #1 y #2 cerrados) | — |
 
-**Riesgo principal:** `main` no tiene nada desde el Sprint 7. Hay 5 PR abiertos en cadena y hay que integrarlos en orden (#4 → #6 y #5 → #7 → #8 → `s9-p1`), con el CI en verde en cada paso. Es lo primero del Sprint 10.
+**Riesgo principal:** `main` no tiene nada desde el Sprint 7. El PR #9 trae los Sprints 7, 8 y 9 de una vez (24 commits, sin conflictos y con el CI en verde). Al fusionarlo, los PR #4 a #8 quedan incluidos y se pueden cerrar. Es lo primero del Sprint 10.
 
 ## Factura
 
@@ -86,5 +88,5 @@ El costo por punto es el del sprint completo: 4 integrantes × 12 h = 48 h; 420 
 
 ## Plan de cierre (Sprint 10)
 
-* **Pendientes:** integrar los PR #4 a #8 y `s9-p1` en `main`; DEF-05 y la regresión completa con Katalon; la prueba de usabilidad con usuarios reales; la prueba con Burp del límite de consultas.
+* **Pendientes:** fusionar el PR #9 en `main` (y cerrar los #4 a #8); DEF-05 y la regresión completa con Katalon; la prueba de usabilidad con usuarios reales; la prueba con Burp del límite de consultas.
 * **Entrega final:** demo completa del ciclo, presupuesto final, lecciones aprendidas y entrega del código, el manual y la documentación a la AMP.
