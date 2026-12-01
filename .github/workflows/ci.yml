@@ -102,3 +102,42 @@ jobs:
         with:
           name: reporte-sonarqube
           path: sonar-reporte.md
+  # Sprint 9: despliegue de pruebas con docker compose y prueba de restauración de respaldos.
+  despliegue-y-respaldo:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Descargar el código
+        uses: actions/checkout@v4
+
+      - name: Levantar el despliegue de pruebas (aplicación + MariaDB 10.4)
+        run: |
+          docker compose up -d --build
+          for i in $(seq 1 60); do
+            curl -sf http://localhost:8080/login.html > /dev/null && exit 0
+            sleep 3
+          done
+          echo "El despliegue no respondió"; docker compose logs; exit 1
+
+      - name: Prueba de restauración de respaldos
+        run: |
+          chmod +x scripts/*.sh
+          ./scripts/prueba-restauracion.sh
+
+      - name: Publicar el resultado en el resumen
+        if: always()
+        run: |
+          for f in respaldos/*/prueba-restauracion.txt; do
+            [ -f "$f" ] && { echo '```'; cat "$f"; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
+          done
+
+      - name: Guardar el resultado de la prueba de restauración
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: prueba-restauracion
+          path: respaldos/*/prueba-restauracion.txt
+
+      - name: Registro del despliegue si falla
+        if: failure()
+        run: docker compose logs

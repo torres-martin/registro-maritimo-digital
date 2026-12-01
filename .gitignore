@@ -48,3 +48,6 @@ uploads/
 .env
 certs/
 *.p12
+
+# Sprint 9: copias de respaldo locales (scripts/respaldo.sh)
+respaldos/
