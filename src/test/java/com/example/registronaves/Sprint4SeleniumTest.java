@@ -114,6 +114,15 @@ class Sprint4SeleniumTest {
         espera.until(ExpectedConditions.elementToBeClickable(By.id(id))).click();
     }
 
+    // Sprint 9: en la revisión, el visor de PDF incrustado de Chrome a veces se queda con los
+    // eventos del ratón y el clic no llega al botón (la prueba fallaba de forma intermitente
+    // esperando la confirmación). Se espera a que el botón esté disponible y se pulsa desde la
+    // página: ejecuta el mismo manejador y la misma confirmación que el clic del usuario.
+    private static void clicEnRevision(String id) {
+        WebElement boton = espera.until(ExpectedConditions.elementToBeClickable(By.id(id)));
+        ((JavascriptExecutor) driver).executeScript("arguments[0].click();", boton);
+    }
+
     private static String texto(String id) {
         return driver.findElement(By.id(id)).getText();
     }
@@ -237,7 +246,7 @@ class Sprint4SeleniumTest {
     }
 
     private static void aprobarDesdeRevision() {
-        clic("aprobar");
+        clicEnRevision("aprobar");
         aceptarConfirmacion();
         espera.until(ExpectedConditions.textToBePresentInElementLocated(By.id("aviso"), "Solicitud aprobada."));
     }
@@ -253,7 +262,7 @@ class Sprint4SeleniumTest {
     private static void rechazarSolicitud(String nombreNave, String imo, String observacion) {
         abrirRevision(nombreNave, imo);
         escribir("observacion", observacion);
-        clic("rechazar");
+        clicEnRevision("rechazar");
         aceptarConfirmacion();
         espera.until(ExpectedConditions.textToBePresentInElementLocated(By.id("aviso"), "Solicitud rechazada."));
         limpiarAlmacenamientoYSesion();
@@ -386,14 +395,14 @@ class Sprint4SeleniumTest {
         espera.until(ExpectedConditions.elementToBeClickable(By.cssSelector("#revocacion > summary"))).click();
 
         // Sin motivo no se revoca
-        clic("revocar");
+        clicEnRevision("revocar");
         espera.until(ExpectedConditions.textToBePresentInElementLocated(
                 By.id("err-motivo"), "Indique el motivo de la revocación."));
         captura("CP-27a-revocar-sin-motivo");
 
         // Con motivo se revoca
         escribir("motivo-revocacion", "Certificado emitido por error en los datos de la nave");
-        clic("revocar");
+        clicEnRevision("revocar");
         aceptarConfirmacion();
         espera.until(ExpectedConditions.textToBePresentInElementLocated(By.id("aviso"), "Certificado revocado."));
         assertFalse(driver.findElement(By.id("revocacion")).isDisplayed(), "Se puede revocar dos veces");
