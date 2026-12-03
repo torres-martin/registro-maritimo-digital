@@ -19,6 +19,8 @@ import org.springframework.web.bind.annotation.*;
 
 import java.time.Duration;
 import java.time.LocalDateTime;
+import java.time.ZoneId;
+import java.time.ZonedDateTime;
 import java.util.List;
 import java.util.Map;
 
@@ -50,7 +52,9 @@ public class AuthController {
         Usuario u = usuarios.findByCorreo(correo).orElse(null);
 
         if (u != null && u.getBloqueadoHasta() != null && u.getBloqueadoHasta().isAfter(LocalDateTime.now())) {
-            long min = Duration.between(LocalDateTime.now(), u.getBloqueadoHasta()).toMinutes() + 1;
+            // Sprint 9 (defecto de SonarQube del Sprint 8): la duración se calcula con fechas con zona horaria.
+            ZoneId zona = ZoneId.systemDefault();
+            long min = Duration.between(ZonedDateTime.now(zona), u.getBloqueadoHasta().atZone(zona)).toMinutes() + 1;
             return error(HttpStatus.LOCKED, "Cuenta bloqueada temporalmente. Intenta de nuevo en " + min + " minuto(s).");
         }
 

@@ -38,3 +38,19 @@ uploads/
 
 # Registros locales
 *.log
+
+# Análisis estático local (scripts/analisis-estatico.sh)
+.sonar/
+.scannerwork/
+/sonar-reporte.md
+
+# Sprint 9: variables reales y certificados locales (nunca al repositorio)
+.env
+certs/
+*.p12
+
+# Sprint 9: copias de respaldo locales (scripts/respaldo.sh)
+respaldos/
+
+# Caché de Gradle que genera Katalon Studio al abrir el proyecto (cada máquina la regenera)
+katalon/.gradle/

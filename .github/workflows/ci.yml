@@ -10,11 +10,12 @@ jobs:
     runs-on: ubuntu-latest
 
     services:
+      # DEF-09: misma base que XAMPP (MariaDB 10.4), para probar las migraciones igual que en local
       mysql:
-        image: mysql:8.0
+        image: mariadb:10.4
         env:
-          MYSQL_ALLOW_EMPTY_PASSWORD: "yes"
-          MYSQL_DATABASE: amp_registro_db
+          MARIADB_ALLOW_EMPTY_ROOT_PASSWORD: "yes"
+          MARIADB_DATABASE: amp_registro_db
         ports:
           - 3306:3306
         options: >-
@@ -40,6 +41,9 @@ jobs:
       - name: Compilar
         run: ./mvnw -B -DskipTests package
 
+      - name: Pruebas backend de los Sprints 7, 8 y 9 (HU-21, DEF-03, DEF-07, seguridad, límite de consultas, HTTPS y perfiles)
+        run: ./mvnw -B test -Dtest='Sprint7*Test,Sprint8*Test,Sprint9*Test'
+
       - name: Arrancar el sistema
         run: |
           nohup java -jar target/registronaves-0.0.1-SNAPSHOT.jar > app.log 2>&1 &
@@ -49,8 +53,8 @@ jobs:
           done
           echo "El sistema no arrancó"; cat app.log; exit 1
 
-      - name: Pruebas de interfaz (Selenium)
-        run: ./mvnw -B test -Dtest=Sprint1SeleniumTest
+      - name: Pruebas de interfaz (Selenium, regresión de los Sprints 1 a 4)
+        run: ./mvnw -B test -Dtest='Sprint1SeleniumTest,Sprint2SeleniumTest,Sprint3SeleniumTest,Sprint4SeleniumTest'
 
       - name: Guardar capturas de evidencia
         if: always()
@@ -65,3 +69,75 @@ jobs:
         with:
           name: app-log
           path: app.log
+
+  # Sprint 8: análisis estático con SonarQube Community (bugs, vulnerabilidades y duplicación).
+  # Corre en paralelo a las pruebas; el reporte queda en el resumen de la ejecución y como artefacto.
+  analisis-estatico:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Descargar el código
+        uses: actions/checkout@v4
+
+      - name: Instalar Java 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+          cache: maven
+
+      - name: Dar permiso de ejecución
+        run: chmod +x mvnw scripts/analisis-estatico.sh
+
+      - name: Análisis estático con SonarQube
+        run: ./scripts/analisis-estatico.sh
+
+      - name: Publicar el reporte en el resumen
+        if: always()
+        run: if [ -f sonar-reporte.md ]; then cat sonar-reporte.md >> "$GITHUB_STEP_SUMMARY"; fi
+
+      - name: Guardar el reporte de SonarQube
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: reporte-sonarqube
+          path: sonar-reporte.md
+  # Sprint 9: despliegue de pruebas con docker compose y prueba de restauración de respaldos.
+  despliegue-y-respaldo:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Descargar el código
+        uses: actions/checkout@v4
+
+      - name: Levantar el despliegue de pruebas (aplicación + MariaDB 10.4)
+        run: |
+          docker compose up -d --build
+          for i in $(seq 1 60); do
+            curl -sf http://localhost:8080/login.html > /dev/null && exit 0
+            sleep 3
+          done
+          echo "El despliegue no respondió"; docker compose logs; exit 1
+
+      - name: Prueba de restauración de respaldos
+        run: |
+          chmod +x scripts/*.sh
+          ./scripts/prueba-restauracion.sh
+
+      - name: Publicar el resultado en el resumen
+        if: always()
+        run: |
+          for f in respaldos/*/prueba-restauracion.txt; do
+            [ -f "$f" ] && { echo '```'; cat "$f"; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
+          done
+
+      - name: Guardar el resultado de la prueba de restauración
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: prueba-restauracion
+          path: respaldos/*/prueba-restauracion.txt
+
+      - name: Registro del despliegue si falla
+        if: failure()
+        run: docker compose logs

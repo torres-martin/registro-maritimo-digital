@@ -1,0 +1,14 @@
+.git
+.github
+.sonar
+.scannerwork
+target
+uploads
+respaldos
+evidencias
+katalon
+docs
+docs-sprint1
+certs
+.env
+*.log

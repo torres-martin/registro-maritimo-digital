@@ -1,0 +1,49 @@
+# Sprint 9 · Despliegue de pruebas: la aplicación y MariaDB 10.4 con un solo comando.
+#
+#   docker compose up -d --build      levanta todo en http://localhost:8080/login.html
+#   docker compose down               lo detiene (los datos quedan en los volúmenes)
+#   docker compose down -v            lo detiene y borra los datos
+#
+# Es un ambiente de PRUEBAS: usa el perfil "dev" (HTTP) y contraseñas de prueba.
+# Las variables PRUEBAS_* permiten cambiarlas sin tocar este archivo. Tienen el prefijo
+# PRUEBAS_ para no mezclarse con las variables del perfil prod del archivo .env.
+name: registro-naves
+
+services:
+  db:
+    image: mariadb:10.4
+    restart: unless-stopped
+    environment:
+      MARIADB_ROOT_PASSWORD: ${PRUEBAS_DB_ROOT_PASSWORD:-root-pruebas}
+      MARIADB_DATABASE: amp_registro_db
+      MARIADB_USER: registro_app
+      MARIADB_PASSWORD: ${PRUEBAS_DB_PASSWORD:-registro-pruebas}
+    volumes:
+      - datos-db:/var/lib/mysql
+    healthcheck:
+      test: ["CMD-SHELL", "mysqladmin ping -h 127.0.0.1 -uroot -p\"$$MARIADB_ROOT_PASSWORD\" --silent"]
+      interval: 5s
+      timeout: 5s
+      retries: 30
+
+  app:
+    build: .
+    image: registro-naves-app:pruebas
+    restart: unless-stopped
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      SPRING_PROFILES_ACTIVE: dev
+      DB_URL: jdbc:mysql://db:3306/amp_registro_db?useSSL=false&serverTimezone=UTC
+      DB_USER: registro_app
+      DB_PASSWORD: ${PRUEBAS_DB_PASSWORD:-registro-pruebas}
+      APP_BASE_URL: ${PRUEBAS_BASE_URL:-http://localhost:8080}
+    ports:
+      - "${PRUEBAS_PUERTO:-8080}:8080"
+    volumes:
+      - archivos-uploads:/app/uploads
+
+volumes:
+  datos-db:
+  archivos-uploads:

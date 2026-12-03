@@ -1,0 +1,18 @@
+Prueba de restauración · 2026-12-01 09:14:50
+Respaldo: respaldos/prueba-restauracion-20261201-091421
+Solicitud de control: TR-2026-0002 (id 2)
+Filas antes:
+  usuarios=3
+  naves=2
+  borradores_solicitud=0
+  bitacora_auditoria=2
+  flyway_schema_history=2
+Filas después:
+  usuarios=3
+  naves=2
+  borradores_solicitud=0
+  bitacora_auditoria=2
+  flyway_schema_history=2
+PDF antes:   122543dc1fbd3ce07c03f6e762c3272fb86f2a78a2ea1c21dc615c9903f6d42e
+PDF después: 122543dc1fbd3ce07c03f6e762c3272fb86f2a78a2ea1c21dc615c9903f6d42e
+RESULTADO: OK
